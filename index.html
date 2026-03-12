@@ -1,0 +1,492 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Personal Finance Manager</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="styles.css" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <div class="sidebar-header">
+          <h1 class="app-title">Finance Manager</h1>
+          <p class="app-subtitle">Frontend‑only demo • IndexedDB</p>
+        </div>
+        <nav class="sidebar-nav" id="sidebar-nav">
+          <button data-view="dashboard" class="nav-item nav-item-active">
+            Dashboard
+          </button>
+          <button data-view="balance" class="nav-item">Balance Sheet</button>
+          <button data-view="expenses" class="nav-item">Expenses</button>
+          <button data-view="income" class="nav-item">Income</button>
+          <button data-view="insights" class="nav-item">Financial Insights</button>
+          <button data-view="goals" class="nav-item">Goals</button>
+        </nav>
+        <div class="sidebar-footer">
+          <span>Offline • IndexedDB</span>
+        </div>
+      </aside>
+
+      <div class="main">
+        <header class="topbar">
+          <div class="topbar-left">
+            <select id="mobile-view-select" class="mobile-view-select">
+              <option value="dashboard">Dashboard</option>
+              <option value="balance">Balance Sheet</option>
+              <option value="expenses">Expenses</option>
+              <option value="income">Income</option>
+              <option value="insights">Financial Insights</option>
+              <option value="goals">Goals</option>
+            </select>
+            <span class="topbar-title" id="topbar-title">Dashboard</span>
+          </div>
+          <button id="dark-mode-toggle" class="dark-toggle" type="button">
+            <span class="dark-toggle-icon" id="dark-toggle-icon">☀</span>
+            <span id="dark-toggle-label">Light</span>
+          </button>
+        </header>
+
+        <main class="content">
+          <!-- DASHBOARD -->
+          <section id="view-dashboard" class="view view-active">
+            <h2 class="section-title">Dashboard</h2>
+            <p class="section-subtitle">
+              High‑level overview of your finances, fully computed in JavaScript.
+            </p>
+            <div class="grid grid-4">
+              <div class="card">
+                <p class="card-label">Total Income</p>
+                <p class="card-value" id="dash-total-income">$0</p>
+              </div>
+              <div class="card">
+                <p class="card-label">Total Expenses</p>
+                <p class="card-value" id="dash-total-expenses">$0</p>
+              </div>
+              <div class="card">
+                <p class="card-label">Net Worth</p>
+                <p class="card-value" id="dash-net-worth">$0</p>
+              </div>
+              <div class="card">
+                <p class="card-label">Savings Rate</p>
+                <p class="card-value" id="dash-savings-rate">0%</p>
+              </div>
+            </div>
+
+            <div class="grid grid-3 charts-row">
+              <div class="card card-chart">
+                <div class="card-header">
+                  <h3>Expenses by Category</h3>
+                </div>
+                <canvas id="chart-expense-category"></canvas>
+              </div>
+              <div class="card card-chart grid-span-2">
+                <div class="card-header">
+                  <h3>Net Worth Over Time</h3>
+                </div>
+                <canvas id="chart-net-worth"></canvas>
+              </div>
+            </div>
+
+            <div class="card card-chart">
+              <div class="card-header">
+                <h3>Monthly Income vs Expenses</h3>
+              </div>
+              <canvas id="chart-income-expense"></canvas>
+            </div>
+          </section>
+
+          <!-- BALANCE SHEET -->
+          <section id="view-balance" class="view">
+            <div class="section-header-row">
+              <div>
+                <h2 class="section-title">Balance Sheet</h2>
+                <p class="section-subtitle">
+                  Assets, liabilities, and net worth, persisted in IndexedDB.
+                </p>
+              </div>
+              <button id="export-balance-csv" class="btn-secondary" type="button">
+                Export CSV
+              </button>
+            </div>
+
+            <div class="grid grid-3">
+              <div class="card">
+                <p class="card-label">Total Assets</p>
+                <p class="card-value" id="balance-total-assets">$0</p>
+              </div>
+              <div class="card">
+                <p class="card-label">Total Liabilities</p>
+                <p class="card-value" id="balance-total-liabilities">$0</p>
+              </div>
+              <div class="card">
+                <p class="card-label">Net Worth</p>
+                <p class="card-value" id="balance-net-worth">$0</p>
+              </div>
+            </div>
+
+            <div class="grid grid-2">
+              <div class="card">
+                <div class="card-header">
+                  <h3>Assets</h3>
+                </div>
+                <form id="asset-form" class="form-grid">
+                  <input id="asset-id" type="hidden" />
+                  <input id="asset-name" required placeholder="Name" />
+                  <input id="asset-category" placeholder="Category" />
+                  <input id="asset-value" required type="number" step="0.01" placeholder="Value" />
+                  <input id="asset-date" type="date" />
+                  <textarea id="asset-notes" placeholder="Notes"></textarea>
+                  <div class="form-actions">
+                    <button class="btn-primary" type="submit" id="asset-submit-btn">
+                      Add Asset
+                    </button>
+                    <button class="btn-ghost" type="button" id="asset-cancel-btn">
+                      Cancel
+                    </button>
+                  </div>
+                </form>
+                <div class="table-wrapper">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Name</th>
+                        <th>Category</th>
+                        <th class="text-right">Value</th>
+                        <th></th>
+                      </tr>
+                    </thead>
+                    <tbody id="assets-tbody"></tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="card-header">
+                  <h3>Liabilities</h3>
+                </div>
+                <form id="liability-form" class="form-grid">
+                  <input id="liability-id" type="hidden" />
+                  <input id="liability-name" required placeholder="Name" />
+                  <input id="liability-category" placeholder="Category" />
+                  <input
+                    id="liability-amount"
+                    required
+                    type="number"
+                    step="0.01"
+                    placeholder="Amount"
+                  />
+                  <input
+                    id="liability-rate"
+                    type="number"
+                    step="0.01"
+                    placeholder="Interest rate (%)"
+                  />
+                  <input id="liability-due" type="date" />
+                  <textarea id="liability-notes" placeholder="Notes"></textarea>
+                  <div class="form-actions">
+                    <button class="btn-primary" type="submit" id="liability-submit-btn">
+                      Add Liability
+                    </button>
+                    <button class="btn-ghost" type="button" id="liability-cancel-btn">
+                      Cancel
+                    </button>
+                  </div>
+                </form>
+                <div class="table-wrapper">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Name</th>
+                        <th>Category</th>
+                        <th class="text-right">Amount</th>
+                        <th class="text-right">Rate</th>
+                        <th></th>
+                      </tr>
+                    </thead>
+                    <tbody id="liabilities-tbody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- EXPENSES -->
+          <section id="view-expenses" class="view">
+            <div class="section-header-row">
+              <div>
+                <h2 class="section-title">Expense Tracker</h2>
+                <p class="section-subtitle">
+                  CRUD for expenses, with month/category filters and CSV export.
+                </p>
+              </div>
+              <div class="section-actions">
+                <button class="btn-primary" type="button" id="open-expense-modal">
+                  Add Expense
+                </button>
+                <button class="btn-secondary" type="button" id="export-expenses-csv">
+                  Export CSV
+                </button>
+              </div>
+            </div>
+
+            <div class="filters-row">
+              <label>
+                Month
+                <input type="month" id="expense-filter-month" />
+              </label>
+              <label>
+                Category
+                <select id="expense-filter-category">
+                  <option value="">All</option>
+                </select>
+              </label>
+              <div class="filters-summary">
+                Total:&nbsp;<span id="expense-filter-total">$0</span>
+              </div>
+            </div>
+
+            <div class="table-wrapper card">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Category</th>
+                    <th>Payment</th>
+                    <th class="text-right">Amount</th>
+                    <th>Notes</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="expenses-tbody"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- INCOME -->
+          <section id="view-income" class="view">
+            <div class="section-header-row">
+              <div>
+                <h2 class="section-title">Income Tracker</h2>
+                <p class="section-subtitle">
+                  Log income sources and amounts and export to CSV.
+                </p>
+              </div>
+              <button class="btn-secondary" type="button" id="export-income-csv">
+                Export CSV
+              </button>
+            </div>
+
+            <div class="grid grid-3">
+              <div class="card">
+                <div class="card-header">
+                  <h3>Add Income</h3>
+                </div>
+                <form id="income-form" class="form-grid form-grid-single">
+                  <input id="income-id" type="hidden" />
+                  <input id="income-source" required placeholder="Source" />
+                  <input
+                    id="income-amount"
+                    required
+                    type="number"
+                    step="0.01"
+                    placeholder="Amount"
+                  />
+                  <input id="income-date" required type="date" />
+                  <input id="income-type" placeholder="Type (Salary, Bonus, etc.)" />
+                  <textarea id="income-notes" placeholder="Notes"></textarea>
+                  <div class="form-actions">
+                    <button class="btn-primary" type="submit" id="income-submit-btn">
+                      Add Income
+                    </button>
+                    <button class="btn-ghost" type="button" id="income-cancel-btn">
+                      Cancel
+                    </button>
+                  </div>
+                </form>
+              </div>
+
+              <div class="card grid-span-2">
+                <div class="card-header">
+                  <h3>Income History</h3>
+                  <p class="card-header-subtitle">
+                    Total:&nbsp;<span id="income-total">$0</span>
+                  </p>
+                </div>
+                <div class="table-wrapper">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Date</th>
+                        <th>Source</th>
+                        <th>Type</th>
+                        <th class="text-right">Amount</th>
+                        <th>Notes</th>
+                        <th></th>
+                      </tr>
+                    </thead>
+                    <tbody id="incomes-tbody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- FINANCIAL INSIGHTS -->
+          <section id="view-insights" class="view">
+            <h2 class="section-title">Financial Insights</h2>
+            <p class="section-subtitle">
+              Savings rate, recurring expenses, spending spikes, and health score – all computed
+              client‑side.
+            </p>
+
+            <div class="grid grid-3">
+              <div class="card">
+                <p class="card-label">Financial Health Score</p>
+                <p class="card-value" id="insights-health-score">0 / 100</p>
+                <div class="progress-bar">
+                  <div class="progress-inner" id="insights-health-progress"></div>
+                </div>
+                <p class="insights-text" id="insights-health-text"></p>
+              </div>
+
+              <div class="card">
+                <p class="card-label">Savings Rate</p>
+                <p class="card-value" id="insights-savings-rate">0%</p>
+                <div class="progress-bar">
+                  <div class="progress-inner" id="insights-savings-progress"></div>
+                </div>
+                <ul class="insights-list">
+                  <li>20%+ = aggressive wealth building</li>
+                  <li>10–20% = solid, keep improving</li>
+                  <li>&lt;10% = revisit budget</li>
+                </ul>
+              </div>
+
+              <div class="card">
+                <p class="card-label">Quick Tips</p>
+                <ul class="insights-list">
+                  <li>Review categories flagged for spikes.</li>
+                  <li>Trim or renegotiate recurring bills.</li>
+                  <li>Channel savings into your top goals.</li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="grid grid-2">
+              <div class="card">
+                <div class="card-header">
+                  <h3>Recurring Expenses</h3>
+                  <p class="card-header-subtitle">
+                    Categories appearing in 3+ different months.
+                  </p>
+                </div>
+                <ul class="insights-list" id="insights-recurring-list"></ul>
+              </div>
+
+              <div class="card">
+                <div class="card-header">
+                  <h3>Overspending Warnings</h3>
+                  <p class="card-header-subtitle">
+                    >30% month‑to‑month increase by category.
+                  </p>
+                </div>
+                <ul class="insights-list" id="insights-warning-list"></ul>
+              </div>
+            </div>
+          </section>
+
+          <!-- GOALS -->
+          <section id="view-goals" class="view">
+            <h2 class="section-title">Financial Goals</h2>
+            <p class="section-subtitle">
+              Define and track savings goals with visual progress bars.
+            </p>
+
+            <div class="grid grid-3">
+              <div class="card">
+                <div class="card-header">
+                  <h3>Add Goal</h3>
+                </div>
+                <form id="goal-form" class="form-grid form-grid-single">
+                  <input id="goal-id" type="hidden" />
+                  <input id="goal-name" required placeholder="Goal name" />
+                  <input
+                    id="goal-target"
+                    required
+                    type="number"
+                    step="0.01"
+                    placeholder="Target amount"
+                  />
+                  <input
+                    id="goal-current"
+                    type="number"
+                    step="0.01"
+                    placeholder="Current saved"
+                  />
+                  <input id="goal-due" type="date" />
+                  <textarea id="goal-notes" placeholder="Notes"></textarea>
+                  <div class="form-actions">
+                    <button class="btn-primary" type="submit" id="goal-submit-btn">
+                      Add Goal
+                    </button>
+                    <button class="btn-ghost" type="button" id="goal-cancel-btn">
+                      Cancel
+                    </button>
+                  </div>
+                </form>
+              </div>
+
+              <div class="card grid-span-2">
+                <div class="card-header">
+                  <h3>Goals Overview</h3>
+                </div>
+                <div id="goals-list" class="goals-list"></div>
+              </div>
+            </div>
+          </section>
+        </main>
+      </div>
+
+      <!-- EXPENSE MODAL -->
+      <div class="modal-backdrop" id="expense-modal">
+        <div class="modal">
+          <div class="modal-header">
+            <h3 id="expense-modal-title">Add Expense</h3>
+            <button class="modal-close" id="expense-modal-close" type="button">✕</button>
+          </div>
+          <form id="expense-form" class="form-grid form-grid-single">
+            <input id="expense-id" type="hidden" />
+            <input
+              id="expense-amount"
+              required
+              type="number"
+              step="0.01"
+              placeholder="Amount"
+            />
+            <select id="expense-category" required></select>
+            <input id="expense-date" required type="date" />
+            <select id="expense-payment" required></select>
+            <textarea id="expense-notes" placeholder="Notes"></textarea>
+            <div class="form-actions">
+              <button class="btn-primary" type="submit" id="expense-submit-btn">
+                Add Expense
+              </button>
+              <button class="btn-ghost" type="button" id="expense-cancel-btn">
+                Cancel
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- FLOATING ADD EXPENSE BUTTON -->
+      <button id="floating-add-expense" type="button" class="fab">
+        +
+      </button>
+    </div>
+  </body>
+</html>
+
